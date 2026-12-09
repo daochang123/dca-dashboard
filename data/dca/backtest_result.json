@@ -1,0 +1,263 @@
+{
+ "BTC": {
+  "asset": "BTC",
+  "months": 113,
+  "range": [
+   "2017-08",
+   "2026-12"
+  ],
+  "last": 47076.46,
+  "periods": {
+   "1y": {
+    "label": "BTC 1Y 固定定投",
+    "n": 101,
+    "ret_median": 24.58,
+    "ret_mean": 33.96,
+    "ret_min": -53.24,
+    "ret_max": 372.06,
+    "ret_p10": -35.55,
+    "ret_p90": 97.32,
+    "win_rate": 65.3,
+    "irr_median": 48.27,
+    "maxdd_median": -16.4,
+    "maxdd_worst": -49.6
+   },
+   "3y": {
+    "label": "BTC 3Y 固定定投",
+    "n": 77,
+    "ret_median": 96.53,
+    "ret_mean": 145.08,
+    "ret_min": -36.45,
+    "ret_max": 671.42,
+    "ret_p10": -2.21,
+    "ret_p90": 392.34,
+    "win_rate": 90.9,
+    "irr_median": 49.16,
+    "maxdd_median": -24.6,
+    "maxdd_worst": -51.3
+   },
+   "5y": {
+    "label": "BTC 5Y 固定定投",
+    "n": 53,
+    "ret_median": 163.56,
+    "ret_mean": 166.15,
+    "ret_min": 9.01,
+    "ret_max": 340.66,
+    "ret_p10": 55.47,
+    "ret_p90": 270.55,
+    "win_rate": 100.0,
+    "irr_median": 39.94,
+    "maxdd_median": -35.9,
+    "maxdd_worst": -51.3
+   }
+  },
+  "cond": {
+   "1y": {
+    "label": "BTC 1Y 深跌起点(<-50%)",
+    "n": 26,
+    "ret_median": 47.5,
+    "ret_mean": 61.1,
+    "ret_min": -16.13,
+    "ret_max": 372.06,
+    "ret_p10": 6.48,
+    "ret_p90": 113.08,
+    "win_rate": 96.2,
+    "irr_median": 97.81,
+    "maxdd_median": -7.6,
+    "maxdd_worst": -33.7
+   },
+   "3y": {
+    "label": "BTC 3Y 深跌起点(<-50%)",
+    "n": 26,
+    "ret_median": 164.94,
+    "ret_mean": 172.18,
+    "ret_min": -2.83,
+    "ret_max": 567.5,
+    "ret_p10": 1.49,
+    "ret_p90": 392.8,
+    "win_rate": 96.2,
+    "irr_median": 74.71,
+    "maxdd_median": -8.6,
+    "maxdd_worst": -33.7
+   },
+   "5y": {
+    "label": "BTC 5Y 深跌起点(<-50%)",
+    "n": 10,
+    "ret_median": 206.17,
+    "ret_mean": 217.56,
+    "ret_min": 120.9,
+    "ret_max": 338.72,
+    "ret_p10": 120.9,
+    "ret_p90": 338.72,
+    "win_rate": 100.0,
+    "irr_median": 46.53,
+    "maxdd_median": -16.6,
+    "maxdd_worst": -33.7
+   }
+  },
+  "smart": {
+   "1y": {
+    "label": "BTC 1Y 估值加权",
+    "n": 101,
+    "ret_median": 29.06,
+    "ret_mean": 42.8,
+    "ret_min": -50.78,
+    "ret_max": 454.91,
+    "ret_p10": -31.19,
+    "ret_p90": 105.83,
+    "win_rate": 69.3,
+    "irr_median": 54.96,
+    "maxdd_median": -14.5,
+    "maxdd_worst": -43.3
+   },
+   "3y": {
+    "label": "BTC 3Y 估值加权",
+    "n": 77,
+    "ret_median": 129.7,
+    "ret_mean": 194.89,
+    "ret_min": -33.49,
+    "ret_max": 812.72,
+    "ret_p10": 14.66,
+    "ret_p90": 508.04,
+    "win_rate": 96.1,
+    "irr_median": 61.07,
+    "maxdd_median": -22.7,
+    "maxdd_worst": -45.3
+   },
+   "5y": {
+    "label": "BTC 5Y 估值加权",
+    "n": 53,
+    "ret_median": 204.8,
+    "ret_mean": 206.17,
+    "ret_min": 36.69,
+    "ret_max": 384.5,
+    "ret_p10": 88.64,
+    "ret_p90": 310.88,
+    "win_rate": 100.0,
+    "irr_median": 45.09,
+    "maxdd_median": -32.1,
+    "maxdd_worst": -45.3
+   }
+  },
+  "current": {
+   "price": 47076.46,
+   "ath": 115764.08,
+   "dd_from_ath_pct": -59.33,
+   "ma12": 69334.0,
+   "vs_ma12_pct": -32.1,
+   "ma60": 58966.8,
+   "vs_ma60_pct": -20.16
+  }
+ },
+ "GOLD": {
+  "asset": "GOLD",
+  "months": 200,
+  "range": [
+   "2010-05",
+   "2026-12"
+  ],
+  "last": 3783.7,
+  "periods": {
+   "1y": {
+    "label": "GOLD 1Y 固定定投",
+    "n": 188,
+    "ret_median": 2.81,
+    "ret_mean": 4.65,
+    "ret_min": -23.86,
+    "ret_max": 47.05,
+    "ret_p10": -8.27,
+    "ret_p90": 18.82,
+    "win_rate": 61.7,
+    "irr_median": 5.22,
+    "maxdd_median": -4.5,
+    "maxdd_worst": -21.9
+   },
+   "3y": {
+    "label": "GOLD 3Y 固定定投",
+    "n": 164,
+    "ret_median": 8.62,
+    "ret_mean": 13.49,
+    "ret_min": -21.42,
+    "ret_max": 109.88,
+    "ret_p10": -14.9,
+    "ret_p90": 45.77,
+    "win_rate": 72.0,
+    "irr_median": 5.44,
+    "maxdd_median": -8.6,
+    "maxdd_worst": -24.0
+   },
+   "5y": {
+    "label": "GOLD 5Y 固定定投",
+    "n": 140,
+    "ret_median": 21.46,
+    "ret_mean": 25.19,
+    "ret_min": -23.56,
+    "ret_max": 143.75,
+    "ret_p10": -9.71,
+    "ret_p90": 71.99,
+    "win_rate": 77.9,
+    "irr_median": 7.71,
+    "maxdd_median": -8.8,
+    "maxdd_worst": -24.0
+   }
+  },
+  "cond": {
+   "1y": null,
+   "3y": null,
+   "5y": null
+  },
+  "smart": {
+   "1y": {
+    "label": "GOLD 1Y 估值加权",
+    "n": 188,
+    "ret_median": 2.81,
+    "ret_mean": 4.99,
+    "ret_min": -22.92,
+    "ret_max": 47.05,
+    "ret_p10": -7.68,
+    "ret_p90": 18.82,
+    "win_rate": 62.2,
+    "irr_median": 5.22,
+    "maxdd_median": -4.4,
+    "maxdd_worst": -19.6
+   },
+   "3y": {
+    "label": "GOLD 3Y 估值加权",
+    "n": 164,
+    "ret_median": 8.99,
+    "ret_mean": 14.79,
+    "ret_min": -19.55,
+    "ret_max": 109.88,
+    "ret_p10": -12.56,
+    "ret_p90": 49.22,
+    "win_rate": 74.4,
+    "irr_median": 5.66,
+    "maxdd_median": -8.5,
+    "maxdd_worst": -22.6
+   },
+   "5y": {
+    "label": "GOLD 5Y 估值加权",
+    "n": 140,
+    "ret_median": 25.47,
+    "ret_mean": 27.74,
+    "ret_min": -20.11,
+    "ret_max": 143.75,
+    "ret_p10": -5.0,
+    "ret_p90": 71.99,
+    "win_rate": 82.1,
+    "irr_median": 8.18,
+    "maxdd_median": -8.8,
+    "maxdd_worst": -22.6
+   }
+  },
+  "current": {
+   "price": 3783.7,
+   "ath": 5296.4,
+   "dd_from_ath_pct": -28.56,
+   "ma12": 4353.2,
+   "vs_ma12_pct": -13.08,
+   "ma60": 2811.9,
+   "vs_ma60_pct": 34.56
+  }
+ }
+}

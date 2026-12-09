@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC + 黄金 定投测算与周期决策台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080b12; --surface:#0e131e; --surface2:#141c2b; --border:#212b40;
+  --text:#e9eef8; --dim:#8b96ad; --dim2:#5d6880;
+  --btc:#f7931a; --gold:#e8b339; --up:#e5484d; --dn:#30a46c; --accent:#5b8def;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;line-height:1.55;padding:0 0 60px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:32px 0 24px;border-bottom:1px solid var(--border);margin-bottom:28px}
+.h-top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+h1{font-size:22px;font-weight:650;letter-spacing:-.3px}
+h1 span{color:var(--dim);font-weight:400;font-size:13px;display:block;margin-top:6px;letter-spacing:0}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:4px 10px;border-radius:20px;
+  border:1px solid var(--border);color:var(--dim);background:var(--surface)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--dn);box-shadow:0 0 8px var(--dn)}
+.btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:12px;
+  padding:7px 14px;border-radius:8px;cursor:pointer;transition:.15s;font-family:inherit}
+.btn:hover{background:#1c2638;border-color:#33415f}
+.btn:active{transform:scale(.97)}
+
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:30px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden}
+.card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,transparent)}
+.card .lbl{font-size:11px;color:var(--dim);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px;display:flex;justify-content:space-between}
+.card .val{font-size:23px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.card .sub{font-size:11.5px;color:var(--dim);margin-top:6px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+
+h2{font-size:14px;font-weight:600;margin:34px 0 14px;display:flex;align-items:center;gap:9px;letter-spacing:.2px}
+h2::before{content:"";width:2px;height:14px;background:var(--accent);border-radius:2px}
+h2 em{font-style:normal;color:var(--dim2);font-size:11.5px;font-weight:400}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.calc{display:grid;grid-template-columns:300px 1fr;gap:22px}
+@media(max-width:820px){.calc{grid-template-columns:1fr}}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:6px}
+.field .row{display:flex;gap:8px;align-items:center}
+input[type=number]{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:8px;
+  padding:8px 11px;font-size:13px;width:100%;font-family:inherit;font-variant-numeric:tabular-nums}
+input[type=number]:focus{outline:none;border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);margin-top:4px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:3px;gap:2px}
+.seg button{flex:1;background:transparent;border:none;color:var(--dim);font-size:12px;padding:6px;border-radius:6px;
+  cursor:pointer;font-family:inherit;transition:.15s}
+.seg button.on{background:var(--surface2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+
+.result{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.result{grid-template-columns:1fr}}
+.big{background:var(--surface2);border-radius:12px;padding:18px 20px}
+.big .k{font-size:11px;color:var(--dim);margin-bottom:8px}
+.big .v{font-size:31px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.1}
+.big .n{font-size:11.5px;color:var(--dim);margin-top:7px}
+.rng{margin-top:14px;padding:14px 16px;background:rgba(91,141,239,.06);border:1px solid rgba(91,141,239,.18);border-radius:10px}
+.rng .t{font-size:11px;color:var(--dim);margin-bottom:12px}
+.dist{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border);border-radius:8px;overflow:hidden}
+.dist>div{background:var(--bg);padding:11px 8px;text-align:center}
+.dist .h{font-size:10px;color:var(--dim2);letter-spacing:.4px}
+.dist .n{font-size:17px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.dist .s{font-size:10px;color:var(--dim2);margin-top:2px}
+
+canvas{width:100%;display:block}
+.legend{display:flex;gap:18px;font-size:11px;color:var(--dim);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:11px 12px;text-align:right;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+th{color:var(--dim);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.4px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover{background:rgba(255,255,255,.015)}
+tr.hl{background:rgba(232,179,57,.055)}
+
+.sc-tbl td.pos{color:var(--up)}
+.sc-tbl td.neg{color:var(--dn)}
+.sc-tbl tr.best td:first-child{box-shadow:inset 2px 0 0 var(--gold);padding-left:10px}
+.sc-tbl tr.bad td{opacity:.6}
+.tagq{font-size:9.5px;padding:1px 6px;border-radius:4px;margin-left:6px;white-space:nowrap}
+.tagq.g{background:rgba(232,179,57,.14);color:var(--gold);border:1px solid rgba(232,179,57,.28)}
+.tagq.b{background:rgba(139,150,173,.1);color:var(--dim2);border:1px solid var(--border)}
+
+.tl{position:relative;padding-left:26px;margin-top:8px}
+.tl::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:1px;background:var(--border)}
+.tl-item{position:relative;padding:0 0 22px}
+.tl-item::before{content:"";position:absolute;left:-24px;top:6px;width:9px;height:9px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--dim2)}
+.tl-item.now::before{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,179,57,.15)}
+.tl-item.peak::before{border-color:var(--up);box-shadow:0 0 0 3px rgba(229,72,77,.15)}
+.tl-item .when{font-size:11px;color:var(--dim2);letter-spacing:.5px}
+.tl-item .what{font-size:13px;margin-top:2px}
+.tl-item .why{font-size:11.5px;color:var(--dim);margin-top:3px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+
+/* ===== 事件看板 ===== */
+.tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:3px;width:fit-content;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{background:transparent;border:none;color:var(--dim);font-size:12px;padding:6px 15px;border-radius:6px;cursor:pointer;font-family:inherit;transition:.15s}
+.tabs button.on{background:var(--surface2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.evt-list{display:flex;flex-direction:column;gap:10px}
+.evt{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:15px 18px;position:relative;overflow:hidden}
+.evt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dc,var(--dim2))}
+.evt-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}
+.evt-date{font-size:11px;color:var(--dim2);font-variant-numeric:tabular-nums}
+.evt-badge{font-size:10px;padding:1.5px 7px;border-radius:5px;border:1px solid;letter-spacing:.3px;white-space:nowrap}
+.b-up{color:#e5484d;border-color:rgba(229,72,77,.35);background:rgba(229,72,77,.08)}
+.b-dn{color:#30a46c;border-color:rgba(48,164,108,.35);background:rgba(48,164,108,.08)}
+.b-mid{color:#8b96ad;border-color:var(--border);background:rgba(139,150,173,.06)}
+.evt-title{font-size:13.5px;font-weight:600;line-height:1.45;letter-spacing:.1px}
+.evt-score{margin-left:auto;font-size:10.5px;color:var(--dim2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.evt-core{font-size:12.5px;color:var(--text);background:rgba(91,141,239,.055);border-left:2px solid var(--accent);
+  padding:8px 12px;border-radius:0 6px 6px 0;margin:9px 0;line-height:1.6}
+.evt-chain{font-size:11.5px;color:var(--dim);line-height:1.75}
+.evt-src{font-size:10.5px;color:var(--dim2);margin-top:9px;padding-top:9px;border-top:1px dashed rgba(33,43,64,.85);line-height:1.5}
+.evt-src a{color:var(--accent);text-decoration:none;margin-left:4px}
+.evt-src a:hover{text-decoration:underline}
+.est{color:#c9a227;font-size:9px;border:1px solid rgba(201,162,39,.32);padding:0 4px;border-radius:3px;margin-left:5px;vertical-align:1px}
+.evt-foot{display:flex;justify-content:space-between;align-items:center;margin-top:11px;padding-top:10px;
+  border-top:1px solid rgba(33,43,64,.8);gap:12px;flex-wrap:wrap}
+.evt-watch{font-size:11px;color:var(--dim2);flex:1;min-width:200px}
+.evt-watch b{color:var(--dim);font-weight:500}
+.evt-life{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--dim2);white-space:nowrap}
+.life-track{width:64px;height:4px;background:var(--bg);border-radius:2px;overflow:hidden}
+.life-fill{height:100%;border-radius:2px;background:var(--dc,var(--accent));opacity:.8}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:4px}
+.cal-h{font-size:10.5px;color:var(--dim2);text-align:center;padding:3px 0;letter-spacing:.4px}
+.cal-d{background:var(--surface2);border:1px solid var(--border);border-radius:8px;min-height:78px;padding:6px 7px}
+.cal-d.today{border-color:var(--gold);box-shadow:0 0 0 1px rgba(232,179,57,.22)}
+.cal-d.off{background:transparent;border-color:transparent;opacity:.28}
+.cal-n{font-size:10.5px;color:var(--dim2);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.cal-d.today .cal-n{color:var(--gold);font-weight:700}
+.cal-e{font-size:9.5px;line-height:1.3;padding:2px 4px;border-radius:3px;margin-bottom:2px;display:block;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:2px solid}
+.cal-e.up{color:#f0a6a8;background:rgba(229,72,77,.13);border-color:#e5484d}
+.cal-e.dn{color:#7fd3a8;background:rgba(48,164,108,.13);border-color:#30a46c}
+.cal-e.mid{color:#b3bccf;background:rgba(139,150,173,.13);border-color:#8b96ad}
+.cal-e.sched{color:#8fa8d8;background:rgba(91,141,239,.10);border-color:#5b8def;border-left-style:dashed}
+.cal-more{font-size:9px;color:var(--dim2);padding-left:2px}
+.cal-nav{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.cal-nav .m{font-size:13px;font-weight:600;min-width:90px}
+.cal-nav button{background:var(--surface2);border:1px solid var(--border);color:var(--dim);width:26px;height:26px;
+  border-radius:6px;cursor:pointer;font-size:12px;line-height:1;font-family:inherit}
+.cal-nav button:hover{color:var(--text);border-color:#33415f}
+.wk-day{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid rgba(33,43,64,.7)}
+.wk-day:last-child{border-bottom:none}
+.wk-d{font-size:10.5px;color:var(--dim2);line-height:1.4}
+.wk-d b{display:block;font-size:15px;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.wk-d.now b{color:var(--gold)}
+.wk-ev{font-size:12px;padding:3px 0;display:flex;gap:8px;align-items:baseline}
+.wk-ev i{font-style:normal;font-size:9.5px;padding:1px 6px;border-radius:4px;flex-shrink:0}
+.wk-ev .dc{color:#e5484d;background:rgba(229,72,77,.1)}
+.wk-ev .sc{color:#30a46c;background:rgba(48,164,108,.1)}
+.wk-empty{font-size:11px;color:var(--dim2);padding:3px 0}
+.note{font-size:12px;color:var(--dim);line-height:1.75}
+.note b{color:var(--text);font-weight:600}
+.warn{background:rgba(229,72,77,.06);border:1px solid rgba(229,72,77,.2);border-radius:10px;padding:14px 16px;
+  font-size:12px;color:#f0b7b9;line-height:1.7}
+footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--border);font-size:11px;color:var(--dim2);line-height:1.8}
+.pill{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:5px;background:var(--surface2);
+  border:1px solid var(--border);color:var(--dim);margin-left:6px;vertical-align:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="h-top">
+    <div>
+      <h1>BTC + 黄金 月度定投 · 测算与周期决策台
+        <span>数据截至 <b id="asof">2026-12-09</b> · 历史样本 BTC 113 个月 / 黄金 200 个月（真实行情，非合成）</span>
+      </h1>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="tag"><span class="dot"></span>引擎就绪</span>
+      <button class="btn" onclick="refresh()">↻ 抓取实时价</button>
+    </div>
+  </div>
+</header>
+
+<div class="kpi">
+  <div class="card" style="--c:var(--btc)">
+    <div class="lbl">BTC / USDT <span id="btc-chg" class="up">▲ +0.96%</span></div>
+    <div class="val" id="btc-px">47,122</div>
+    <div class="sub" id="btc-sub">距历史高点 −62.7% · 极度超卖</div>
+  </div>
+  <div class="card" style="--c:var(--gold)">
+    <div class="lbl">黄金 / USD·oz <span id="gold-chg" class="dn">▼ −0.32%</span></div>
+    <div class="val" id="gold-px">3,752</div>
+    <div class="sub" id="gold-sub">距历史高点 −32.9% · 中期调整</div>
+  </div>
+  <div class="card" style="--c:#8b5cf6">
+    <div class="lbl">恐惧贪婪指数</div>
+    <div class="val" id="fng-v">5</div>
+    <div class="sub">极端恐惧 · 历史底部区</div>
+  </div>
+  <div class="card" style="--c:#5b8def">
+    <div class="lbl">联邦基金利率</div>
+    <div class="val" style="font-size:20px">3.75–4.00%</div>
+    <div class="sub">12/10 待决议 · 预期 +25bp → 4.00–4.25%</div>
+  </div>
+</div>
+
+<h2>① 核心测算器 <em>调整参数，实时重算</em></h2>
+<div class="panel">
+  <div class="calc">
+    <div>
+      <div class="field">
+        <label>每月投入 · 每个资产（元）</label>
+        <input type="number" id="amt" value="1000" min="100" step="100">
+      </div>
+      <div class="field">
+        <label>定投期限</label>
+        <div class="seg" id="seg-y">
+          <button data-y="1">1 年</button>
+          <button data-y="3" class="on">3 年</button>
+          <button data-y="5">5 年</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>BTC 配置占比 <span id="wv" style="color:var(--text)">50%</span></label>
+        <input type="range" id="w" min="0" max="100" value="50" step="10">
+      </div>
+      <div class="field">
+        <label>定投模式</label>
+        <div class="seg" id="seg-m">
+          <button data-m="fixed" class="on">固定金额</button>
+          <button data-m="smart">估值加权</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>测算口径</label>
+        <div class="seg" id="seg-s">
+          <button data-s="deep" class="on">当前状态类比</button>
+          <button data-s="all">全历史平均</button>
+        </div>
+      </div>
+      <div class="note" style="font-size:11px;color:var(--dim2);margin-top:14px">
+        「当前状态类比」= 仅统计历史上 BTC 自高点回撤 &gt;50% 的入场时点（n=8），与 2027-01 所处位置同构。
+      </div>
+    </div>
+    <div>
+      <div class="result">
+        <div class="big">
+          <div class="k">累计投入</div>
+          <div class="v" id="r-cost">72,000</div>
+          <div class="n" id="r-months">36 期 × 2,000 元</div>
+        </div>
+        <div class="big">
+          <div class="k">期末估值（中位情景）</div>
+          <div class="v" id="r-final">160,272</div>
+          <div class="n" id="r-profit">浮盈 +88,272</div>
+        </div>
+      </div>
+      <div class="rng">
+        <div class="t">历史同类入场点的收益分布（概率刻度）</div>
+        <div class="dist">
+          <div><div class="h">P10 悲观</div><div class="n" id="lb-lo">−12%</div><div class="s">10 分位</div></div>
+          <div><div class="h">P50 中位</div><div class="n" id="lb-mid" style="color:var(--gold)">+87%</div><div class="s">基准情景</div></div>
+          <div><div class="h">P90 乐观</div><div class="n" id="lb-hi">+339%</div><div class="s">90 分位</div></div>
+        </div>
+      </div>
+      <div class="legend" style="margin-top:12px">
+        <span>最深浮亏中位 <b id="r-dd" style="color:var(--text)">−24%</b></span>
+        <span>正收益概率 <b id="r-win" style="color:var(--up)">96%</b></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>② 事件看板 <em>每日 Top 5 · 周/月挂历 · 到期自动下架</em></h2>
+<div class="panel">
+  <div class="tabs" id="evt-tabs">
+    <button data-v="day" class="on">每日 Top 5</button>
+    <button data-v="week">本周</button>
+    <button data-v="month">月度挂历</button>
+    <button data-v="arch">已消退</button>
+  </div>
+  <div id="evt-body"></div>
+  <div class="note" style="margin-top:18px">
+    <b>排序逻辑：</b>影响分 = 基础强度 × 2<sup>(−已过天数 / 半衰期)</sup>。半衰期按事件性质分档：情绪类 4–6 天、资金流 9–10 天、宏观 14 天、技术/制度类 21–30 天——结构性事件衰减慢，情绪事件退潮快，每天自动重排。
+    <b>扩展规则：</b>默认展示 5 条；若第 6 条影响分仍 &gt;65，自动展开，最多 8 条——即「特殊情况按实际影响程度增加」。
+    <b>下架机制：</b>每条事件带「影响消退日」，到期自动从主看板移入「已消退」归档，不再占用注意力。
+    议题与日期均取自公开信源，每条附原文链接；2027 年 FOMC 日程依据美联储官网 2026-11-12 公告。<br><b>事实与判断的边界：</b>事件日期、数据、事实陈述均有来源可查（标 <span style="color:#c9a227">日期推定</span> 者除外，表示该日期为惯例推算而非官方公告）；而<b>影响方向、强度分、半衰期、传导逻辑均为分析判断，不是事实</b>——它们会错，请当作假设而非结论。<br><b>更新方式：</b>编辑 <code style="font-size:11px;color:var(--gold)">data/dca/events.json</code> 后运行 <code style="font-size:11px;color:var(--gold)">python3 scripts/gen_dca_dashboard.py</code> 重新生成页面；或用 <code style="font-size:11px;color:var(--gold)">scripts/event_digest.py --push</code> 直接推送到微信。
+  </div>
+</div>
+
+<h2>③ 收益最大化窗口 <em>BTC 深跌起点后，持有 N 个月卖出的收益</em></h2>
+<div class="panel">
+  <canvas id="c-evo" height="300"></canvas>
+  <div class="legend">
+    <span><i style="background:var(--up)"></i>平均收益</span>
+    <span><i style="background:var(--gold)"></i>中位收益</span>
+    <span style="color:var(--accent)">▎标蓝区 = 第 30–36 个月，收益峰值区</span>
+    <span style="color:var(--dim2)">虚线 = 样本仅 4–6 个，波动不代表规律</span>
+  </div>
+  <div class="note" style="margin-top:14px">
+    样本为 8 个「BTC 自高点回撤超 50%」的入场点（2018-06 / 2018-10 / 2019-02 / 2020-03 / 2022-06 / 2022-10 / 2023-02 / 2023-06）。
+    <b>收益在第 30–36 个月见顶（平均 +226% ~ +235%），第 39 个月起快速衰减，第 42 个月中位数腰斩至 +62%。</b>
+    这不是巧合——它对应「熊底入场 → 约 24 个月后减半 → 再 12 个月见牛市顶」的周期结构。
+  </div>
+</div>
+
+<h2>④ 行业定投对比 <em>十类行业 ETF · 3 年定投实测 · 前复权含分红</em></h2>
+<div class="panel">
+  <canvas id="c-sec" height="360"></canvas>
+  <div class="legend">
+    <span><i style="background:#e8b339"></i>高收益 · 低回撤</span>
+    <span><i style="background:#f7931a"></i>高收益 · 高回撤</span>
+    <span><i style="background:#5b8def"></i>低收益 · 低回撤</span>
+    <span><i style="background:#5d6880"></i>低收益 · 高回撤</span>
+    <span style="color:var(--dim2)">气泡大小 = 样本数 · 虚线为象限分界（收益 10% / 浮亏 −15%）</span>
+  </div>
+  <table class="sc-tbl" style="margin-top:18px">
+    <thead><tr><th>行业 ETF</th><th>距高点</th><th>1 年</th><th>3 年</th><th>3 年浮亏</th><th>性价比</th><th>5 年</th><th>样本</th></tr></thead>
+    <tbody id="tb-sec"></tbody>
+  </table>
+  <div class="note" style="margin-top:16px">
+    <b>性价比 = 3 年收益 ÷ |3 年浮亏|</b>，衡量「承受一单位浮亏换来多少收益」。
+    SOXX 孤悬右上（43.2% 收益 / −8.3% 浮亏）是唯一同时满足高收益与低回撤的标的；
+    光伏、医疗、创新药全部落在左下——<b>跌了 65% 之后 3 年定投仍是负收益，这是价值陷阱的实证样本，不是抄底机会</b>。
+    电力 ETF 靠最右侧（浮亏仅 −4.0%）但收益也低，定位是防守不是进攻。
+    样本数 &lt;30 的标的（电力、机器人）结论仅供参考。
+  </div>
+</div>
+
+<h2>⑤ 情景矩阵 <em>2027-01 起投 · 每月各 1,000 元</em></h2>
+<div class="panel">
+  <table>
+    <thead><tr><th>情景 / 概率</th><th>期限</th><th>总投入</th><th>BTC 终值</th><th>黄金终值</th><th>合计</th><th>盈亏</th><th>收益率</th></tr></thead>
+    <tbody id="tb-scen"></tbody>
+  </table>
+  <div class="note" style="margin-top:16px">
+    概率权重：乐观 25% / 基准 45% / 悲观 25% / 极端 5%。<b>5 年期四个情景全部为正</b>，
+    唯一亏损出现在 1–3 年期的悲观与极端路径。<br>
+    注意本表数字<b>刻意低于</b>上方「历史统计」结果（3 年历史中位 +86% vs 本表基准 +67.5%）——
+    差额是对量子计算叙事、ETF 持续流出等<b>本轮新增风险</b>的折价。历史统计告诉你「过去怎样」，
+    情景判断回答「这次可能不同在哪」。
+  </div>
+</div>
+
+<h2>⑥ 周期定位 <em>你正站在哪一格</em></h2>
+<div class="grid2">
+  <div class="panel">
+    <div class="tl">
+      <div class="tl-item now">
+        <div class="when">2026-12 · 现在</div>
+        <div class="what">熊市深水区 / 恐慌极值</div>
+        <div class="why">BTC −62.7%，F&G=5，RSI 11.5，ETF 单月流出 57.8 亿美元，已跌破全市场实现价格</div>
+      </div>
+      <div class="tl-item">
+        <div class="when">2027 H1</div>
+        <div class="what">磨底 / 二次探底风险期</div>
+        <div class="why">美联储仍将加息 2 次至 4.625%，流动性最紧；历史上熊底后 6 个月常有回踩</div>
+      </div>
+      <div class="tl-item">
+        <div class="when">2027 H2</div>
+        <div class="what">政策转向预期发酵</div>
+        <div class="why">就业失速（11 月非农 −6,000）→ 加息停止 → 风险资产估值修复启动</div>
+      </div>
+      <div class="tl-item">
+        <div class="when">2028-04</div>
+        <div class="what">第四次减半</div>
+        <div class="why">供给冲击 + 流动性转向共振，历史上减半后 6 个月开始主升</div>
+      </div>
+      <div class="tl-item peak">
+        <div class="when">2029 H2 – 2030 H1</div>
+        <div class="what">★ 收益峰值兑现窗口</div>
+        <div class="why">距 2027-01 起投第 30–36 个月，历史同类样本平均收益 +226%~235%，应分批止盈</div>
+      </div>
+      <div class="tl-item">
+        <div class="when">2030 H2 之后</div>
+        <div class="what">新周期衰退 / 收益回吐</div>
+        <div class="why">历史第 39–42 个月收益断崖，继续满仓持有的期望收益转负</div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="note" style="margin-bottom:16px"><b>当前五项状态读数</b></div>
+    <table>
+      <thead><tr><th>指标</th><th>读数</th><th>位置</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td>BTC 距 ATH</td><td class="dn">−62.7%</td><td>深跌区</td><td class="dn" style="text-align:left">历史 8 次同类，5 年胜率 100%</td></tr>
+        <tr><td>恐惧贪婪</td><td class="dn">5</td><td>极端恐惧</td><td class="dn" style="text-align:left">底部区域信号</td></tr>
+        <tr><td>BTC 12M 均线偏离</td><td class="dn">−32.1%</td><td>深度破位</td><td class="dn" style="text-align:left">超卖，均值回归压力大</td></tr>
+        <tr><td>黄金距 ATH</td><td class="dn">−32.9%</td><td>中期调整</td><td style="text-align:left">长期趋势线之上 34%</td></tr>
+        <tr><td>联邦基金利率</td><td class="up">4.125%</td><td>紧缩末段</td><td class="up" style="text-align:left">压制估值，但已近顶</td></tr>
+        <tr><td>10Y 美债</td><td class="up">5.06%</td><td>高位</td><td class="up" style="text-align:left">实际利率高，压制无息资产</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2>⑦ 怎么投 · 执行规则</h2>
+<div class="grid2">
+  <div class="panel">
+    <div class="note">
+      <b style="color:var(--btc)">BTC 侧 —— 三段式</b><br><br>
+      <b>第一段 2027-01 ~ 2027-12（累计期）：</b>每月 1,000 元固定投。此阶段价格大概率仍在 40,000–65,000 区间，
+      浮亏是常态，<b>不要停投、不要看账户</b>。定投的价值全部来自这一段低位筹码。<br><br>
+      <b>第二段 2028-01 ~ 2029-06（加速期）：</b>若价格仍低于 12 月均线，追加 50%（每月 1,500）；
+      若已站上均线且减半临近，回到 1,000 基准。<br><br>
+      <b>第三段 2029-07 ~ 2030-03（兑现期）：</b>累计收益 &gt;+150% 时，<b>分 4 批、每批卖出 25%</b>，
+      间隔 2 个月。此阶段的目标不是赚最后一个铜板，而是把纸面财富变成现金。
+    </div>
+  </div>
+  <div class="panel">
+    <div class="note">
+      <b style="color:var(--gold)">黄金侧 —— 单一规则</b><br><br>
+      每月 1,000 元固定投，<b>不择时、不止盈</b>。黄金的定投逻辑与 BTC 完全不同：它不提供暴利（5 年 IRR 中位 7.7%），
+      提供的是<b>组合的波动缓冲与尾部保险</b>。当 BTC 因量子叙事或监管冲击单月腰斩时，黄金往往是资金避风港——
+      2026 年 12 月这一周就是活生生的例子。<br><br>
+      <b>唯一调整条件：</b>若实际利率（10Y 美债 − 通胀预期）回落至 1.5% 以下，可将黄金月投额提到 1,300 元；
+      若实际利率 &gt;3%，维持 1,000 元不加。<br><br>
+      <b>不要做的：</b>不要因为黄金短期跑输 BTC 就砍掉它，那是 2021 年最常见的错误。
+    </div>
+  </div>
+</div>
+
+<h2>⑧ 信号触发器 <em>把「什么时候做什么」写成硬规则，避免临场情绪化</em></h2>
+<div class="panel">
+  <table>
+    <thead><tr><th>信号</th><th>触发条件</th><th>对应动作</th><th>当前</th></tr></thead>
+    <tbody>
+      <tr><td><b>恐慌加仓</b></td><td>F&amp;G &lt; 15 且 BTC 距 ATH &lt; −55%</td><td>当月投入 ×1.5（上限 1.5 万/月）</td><td style="color:var(--up)">● 已触发</td></tr>
+      <tr><td><b>加息见顶</b></td><td>美联储停止加息 / 首次降息</td><td>恢复基准 1,000 元，禁用杠杆</td><td style="color:var(--dim)">○ 未触发</td></tr>
+      <tr><td><b>减半临近</b></td><td>距 2028-04 减半 &lt; 6 个月</td><td>投入 ×1.2，锁定不为短期波动减仓</td><td style="color:var(--dim)">○ 未触发</td></tr>
+      <tr class="hl"><td><b>顶部止盈</b></td><td>定投累计收益 &gt; +150%</td><td>分 4 批卖出 25%/批，间隔 2 个月</td><td style="color:var(--dim)">○ 未触发</td></tr>
+      <tr><td><b>趋势破坏</b></td><td>月线连续 3 月收于 12 月均线下方，且已进入兑现期</td><td>清剩余仓位，转黄金/现金</td><td style="color:var(--dim)">○ 未触发</td></tr>
+      <tr><td><b>黑天鹅</b></td><td>单月跌幅 &gt; 35% 或交易所暴雷</td><td>暂停 1 期，先验证资产安全再恢复</td><td style="color:var(--dim)">○ 未触发</td></tr>
+    </tbody>
+  </table>
+  <div class="note" style="margin-top:14px">
+    <b>为什么要有这张表：</b>回测显示，深跌起点定投的<b>峰值浮盈中位数达 +277%</b>，但实际到 36 个月的收益中位只有 +181%——
+    差额 96 个百分点，全部来自「没有兑现」。规则的价值不在于预测，而在于把「该走的时候走」变成不需要判断的机械动作。
+  </div>
+</div>
+
+<h2>⑨ 关键风险 <em>必须先接受，再开始</em></h2>
+<div class="panel">
+  <div class="warn">
+    <b>1. 量子叙事是这轮熊市的新变量，历史样本无法覆盖。</b>渣打已把 2027/2028/2029/2030 目标价全部下调 50%。
+    若后量子迁移失败或引发信任危机，BTC 可能长期停留在 20,000–30,000，5 年情景将落入「极端」分支（概率约 5%）。<br><br>
+    <b>2. 定投期间必然经历大幅浮亏。</b>历史深跌起点定投，最深浮亏中位 −24%，极端 −34%。
+    以每月 2,000 元、投 3 年计，中途账户曾出现 −2.4 万元的浮亏是<b>正常现象</b>，不是失败信号。<br><br>
+    <b>3. 「定投 5 年一定赚」是幸存者偏差。</b>历史 5 年期胜率 100%（n=53），但样本高度重叠且完整覆盖了两轮超级牛市。
+    真实未来只有一次。<br><br>
+    <b>4. 汇率是隐藏变量。</b>本表以美元计价测算，未计汇率。人民币若继续贬值，美元资产会额外增厚收益；反之则侵蚀。
+  </div>
+</div>
+
+<footer>
+  数据源：BTCUSDT 月线（Binance Vision API）· COMEX 黄金月线（东方财富）· 恐惧贪婪指数（alternative.me）· 联邦基金利率与美债收益率（公开报道）<br>
+  回测方法：月度收盘价买入，滚动起点，共 101/77/53 个样本（1/3/5 年）。IRR 为月度现金流内部收益率年化。所有收益率为累计口径，非年化。<br>
+  <b>本表为研究工具，不构成投资建议。</b>加密资产波动极大，历史表现不代表未来。请依据自身风险承受能力决策，盈亏自负。
+</footer>
+</div>
+
+<script>
+const BTC=[["2017-08",4724.89],["2017-09",4378.51],["2017-10",6463.0],["2017-11",9838.96],["2017-12",13716.36],["2018-01",10285.1],["2018-02",10326.76],["2018-03",6923.91],["2018-04",9246.01],["2018-05",7485.01],["2018-06",6390.07],["2018-07",7730.93],["2018-08",7011.21],["2018-09",6626.57],["2018-10",6371.93],["2018-11",4041.32],["2018-12",3702.9],["2019-01",3434.1],["2019-02",3813.69],["2019-03",4103.95],["2019-04",5320.81],["2019-05",8555.0],["2019-06",10854.1],["2019-07",10080.53],["2019-08",9587.47],["2019-09",8289.34],["2019-10",9140.85],["2019-11",7541.89],["2019-12",7195.23],["2020-01",9352.89],["2020-02",8523.61],["2020-03",6410.44],["2020-04",8620.0],["2020-05",9448.27],["2020-06",9138.55],["2020-07",11335.46],["2020-08",11649.51],["2020-09",10776.59],["2020-10",13791.0],["2020-11",19695.87],["2020-12",28923.63],["2021-01",33092.98],["2021-02",45135.66],["2021-03",58740.55],["2021-04",57694.27],["2021-05",37253.81],["2021-06",35045.0],["2021-07",41461.83],["2021-08",47100.89],["2021-09",43824.1],["2021-10",61299.8],["2021-11",56950.56],["2021-12",46216.93],["2022-01",38466.9],["2022-02",43160.0],["2022-03",45510.34],["2022-04",37630.8],["2022-05",31801.04],["2022-06",19942.21],["2022-07",23293.32],["2022-08",20050.02],["2022-09",19422.61],["2022-10",20490.74],["2022-11",17163.64],["2022-12",16542.4],["2023-01",23125.13],["2023-02",23141.57],["2023-03",28465.36],["2023-04",29233.21],["2023-05",27210.35],["2023-06",30472.0],["2023-07",29232.25],["2023-08",25940.78],["2023-09",26962.56],["2023-10",34639.77],["2023-11",37723.96],["2023-12",42283.58],["2024-01",42580.0],["2024-02",61130.98],["2024-03",71280.01],["2024-04",60672.0],["2024-05",67540.01],["2024-06",62772.01],["2024-07",64628.0],["2024-08",58973.99],["2024-09",63327.59],["2024-10",70292.01],["2024-11",96407.99],["2024-12",93576.0],["2025-01",102429.56],["2025-02",84349.94],["2025-03",82550.01],["2025-04",94172.0],["2025-05",104591.88],["2025-06",107146.5],["2025-07",115764.08],["2025-08",108246.35],["2025-09",114048.93],["2025-10",109608.01],["2025-11",90360.0],["2025-12",87648.22],["2026-01",78741.09],["2026-02",66973.26],["2026-03",68284.48],["2026-04",76346.57],["2026-05",73674.39],["2026-06",58624.71],["2026-07",62887.88],["2026-08",78581.29],["2026-09",83623.6],["2026-10",77582.02],["2026-11",59612.76],["2026-12",47076.46]];
+const GOLD=[["2010-05",1216.0],["2010-06",1263.6],["2010-07",1188.7],["2010-08",1253.3],["2010-09",1319.7],["2010-10",1359.8],["2010-11",1389.8],["2010-12",1422.0],["2011-01",1338.2],["2011-02",1412.7],["2011-03",1431.2],["2011-04",1565.8],["2011-05",1531.6],["2011-06",1500.6],["2011-07",1631.2],["2011-08",1831.7],["2011-09",1622.3],["2011-10",1725.2],["2011-11",1750.3],["2011-12",1564.8],["2012-01",1739.1],["2012-02",1699.0],["2012-03",1668.6],["2012-04",1664.7],["2012-05",1562.7],["2012-06",1604.2],["2012-07",1614.6],["2012-08",1692.3],["2012-09",1773.9],["2012-10",1719.8],["2012-11",1717.0],["2012-12",1674.0],["2013-01",1664.7],["2013-02",1579.8],["2013-03",1596.9],["2013-04",1469.3],["2013-05",1395.0],["2013-06",1232.1],["2013-07",1315.0],["2013-08",1395.8],["2013-09",1326.0],["2013-10",1325.0],["2013-11",1250.4],["2013-12",1209.0],["2014-01",1245.6],["2014-02",1328.6],["2014-03",1284.5],["2014-04",1291.1],["2014-05",1251.4],["2014-06",1327.8],["2014-07",1283.1],["2014-08",1288.0],["2014-09",1209.2],["2014-10",1173.5],["2014-11",1165.8],["2014-12",1183.2],["2015-01",1268.5],["2015-02",1213.7],["2015-03",1183.2],["2015-04",1183.5],["2015-05",1190.5],["2015-06",1172.1],["2015-07",1095.0],["2015-08",1133.9],["2015-09",1114.5],["2015-10",1141.7],["2015-11",1064.0],["2015-12",1060.5],["2016-01",1118.3],["2016-02",1239.3],["2016-03",1234.4],["2016-04",1294.9],["2016-05",1217.5],["2016-06",1324.7],["2016-07",1357.9],["2016-08",1311.8],["2016-09",1318.8],["2016-10",1277.8],["2016-11",1174.8],["2016-12",1152.0],["2017-01",1212.4],["2017-02",1248.8],["2017-03",1251.6],["2017-04",1269.5],["2017-05",1271.4],["2017-06",1241.4],["2017-07",1275.4],["2017-08",1326.6],["2017-09",1282.5],["2017-10",1271.8],["2017-11",1277.6],["2017-12",1305.1],["2018-01",1348.4],["2018-02",1319.4],["2018-03",1329.6],["2018-04",1316.1],["2018-05",1302.7],["2018-06",1254.2],["2018-07",1232.9],["2018-08",1206.9],["2018-09",1196.2],["2018-10",1216.1],["2018-11",1227.8],["2018-12",1284.7],["2019-01",1325.7],["2019-02",1314.7],["2019-03",1297.0],["2019-04",1285.4],["2019-05",1310.2],["2019-06",1412.5],["2019-07",1426.1],["2019-08",1529.2],["2019-09",1478.3],["2019-10",1515.4],["2019-11",1470.4],["2019-12",1520.0],["2020-01",1593.4],["2020-02",1587.3],["2020-03",1591.1],["2020-04",1693.1],["2020-05",1743.0],["2020-06",1798.1],["2020-07",1994.0],["2020-08",1973.9],["2020-09",1890.9],["2020-10",1878.8],["2020-11",1779.9],["2020-12",1901.6],["2021-01",1849.8],["2021-02",1733.0],["2021-03",1708.6],["2021-04",1768.8],["2021-05",1909.5],["2021-06",1770.6],["2021-07",1816.9],["2021-08",1816.4],["2021-09",1757.5],["2021-10",1785.0],["2021-11",1776.2],["2021-12",1830.5],["2022-01",1797.7],["2022-02",1910.6],["2022-03",1942.3],["2022-04",1896.9],["2022-05",1840.0],["2022-06",1808.0],["2022-07",1782.7],["2022-08",1722.7],["2022-09",1668.3],["2022-10",1636.4],["2022-11",1782.9],["2022-12",1830.1],["2023-01",1943.8],["2023-02",1833.8],["2023-03",1987.0],["2023-04",1999.4],["2023-05",1981.0],["2023-06",1927.8],["2023-07",2003.7],["2023-08",1966.6],["2023-09",1864.6],["2023-10",1992.7],["2023-11",2056.1],["2023-12",2071.8],["2024-01",2057.7],["2024-02",2052.8],["2024-03",2254.8],["2024-04",2297.3],["2024-05",2347.7],["2024-06",2336.9],["2024-07",2493.4],["2024-08",2536.0],["2024-09",2656.4],["2024-10",2754.1],["2024-11",2673.9],["2024-12",2639.3],["2025-01",2831.5],["2025-02",2867.3],["2025-03",3157.4],["2025-04",3299.2],["2025-05",3313.1],["2025-06",3315.0],["2025-07",3342.3],["2025-08",3516.1],["2025-09",3887.6],["2025-10",4013.4],["2025-11",4256.4],["2025-12",4332.1],["2026-01",4907.5],["2026-02",5296.4],["2026-03",4699.6],["2026-04",4636.0],["2026-05",4569.9],["2026-06",4021.8],["2026-07",4098.6],["2026-08",4497.3],["2026-09",4189.1],["2026-10",3884.9],["2026-11",3653.2],["2026-12",3783.7]];
+const SNAP={btc:47122.11,gold:3751.93,fng:5,fed:4.125,dxy:105.09,ust10y:5.06,buy:false};
+const EVENTS=[{"d":"2026-12-02","a":"后量子预警","t":"后量子迁移预警 · NSA / 白宫 / CISA 联合声明","cat":"技术","dir":-1,"s":95,"hl":30,"decay":"2027-01-31","core":"价格杀的是叙事根基，不是技术现实——但市场从不区分这两者。","chain":"声明既未点名比特币、也未称现有体系已被攻破，但「换密码标准」被翻译成「锁已经不安全了」。去中心化资产的核心卖点是密码学绝对安全，这个支点一被质疑，整条估值锚都在松动。这不是一次普通利空，是底层信仰的第一次压力测试。","watch":"现货 ETF 连续 3 日净流出收窄至 2 亿以内；BTC 重新站上 12 月均线","src":"腾讯新闻 12-04 · 证券时报 12-05 · 百度百科","url":"https://news.qq.com/rain/a/20261204A0AVJJ00"},{"d":"2026-12-03","a":"远古地址异动","t":"13 个沉睡 17 年地址激活 · 650 BTC 异动","cat":"链上","dir":-1,"s":65,"hl":6,"decay":"2026-12-17","core":"情绪弹，不是供给冲击。650 枚对日均成交微不足道。","chain":"但「2009 年的地址动了」被解读成老巨鲸提前撤离，在恐慌期放大抛压。历史上同类异动多与早期矿工整理钱包或托管迁移有关。真正的信号不是转账本身，而是后续是否持续转入交易所。","watch":"链上是否出现连续性大额转入交易所；2 周内无后续即视为噪音","src":"腾讯新闻 12-04（13 地址 × 50 枚 = 650 枚）","url":"https://news.qq.com/rain/a/20261204A0AVJJ00"},{"d":"2026-12-04","a":"ETF 巨额流出","t":"BTC 现货 ETF 单日净流出 7.15 亿美元","cat":"资金流","dir":-1,"s":88,"hl":10,"decay":"2026-12-24","core":"产品上市以来第三大单日流出，机构在无条件离场，不看价格。","chain":"11 月全月净流出 57.8 亿、12 月前三天再流出 8.4 亿。ETF 是本轮最重要的边际买盘，它转向意味着「机构配置」的叙事暂时失效。资金流决定方向，杠杆只决定速度——方向已经变了。","watch":"连续 5 日净流入转正；或单日流出收窄至 1 亿以内","src":"新浪财经 12-08（12/4 单日净流出 7.15 亿美元，上市以来第三大）","url":"https://finance.sina.com.cn/money/future/roll/2026-12-08/doc-inkcmqtk6060038.shtml"},{"d":"2026-12-04","a":"非农爆冷","t":"11 月非农意外减少 6,000 人（预期 +9 万）","cat":"宏观","dir":1,"s":80,"hl":14,"decay":"2027-03-31","core":"就业引擎开始倒转——这是 2027 年政策转向的第一块多米诺。","chain":"9、10 月合计下修 7.8 万。劳动力市场失速让美联储维持鹰派的成本陡增，2027 年加息次数预期从 3 次降到 2 次。对无息资产（黄金）和长久期风险资产（BTC）都是估值修复的起点，但传导需要 6-9 个月。","watch":"12/10 CPI 是否同步走弱；2027-01 FOMC 点阵图 2027 中值是否下移","src":"中国金融新闻网 12-08 · 腾讯新闻 12-09（12/4 公布 11 月数据）","url":"https://www.financialnews.com.cn/2026-12/08/content_462405.html"},{"d":"2026-12-05","a":"杠杆出清","t":"杠杆强制出清 · 59 万人爆仓 43.46 亿美元","cat":"情绪","dir":1,"s":72,"hl":5,"decay":"2026-12-19","core":"这是本轮唯一实质利多：杠杆清完了，下跌的燃料也烧完了。","chain":"多头杠杆全线溃败后，被动平仓抛压消失，市场进入「无杠杆区」。历史上爆仓峰值常对应短期底部，但不等于趋势反转——2018 年 11 月、2022 年 6 月都出现过「爆仓底 → 二次探底」。","watch":"未平仓合约量（OI）是否止跌回升；资金费率由负转平","src":"新浪财经 12-08（超 59 万人爆仓，43.46 亿美元）","url":"https://finance.sina.com.cn/money/future/roll/2026-12-08/doc-inkcmqtk6060038.shtml"},{"d":"2026-12-05","a":"清崎清仓","t":"罗伯特·清崎 100% 清仓加密货币","cat":"情绪","dir":-1,"s":56,"hl":4,"decay":"2026-12-15","core":"六年的公开多头转身，杀伤力在信号意义，不在资金体量。","chain":"清崎从 2020 年起持续唱多 BTC，是散户群体的情绪标杆。他的离场理由（AI 可能入侵加密系统）恰好印证了后量子叙事的扩散半径——连长期布道者都开始用这个理由决策，说明叙事已进入主流认知。","watch":"是否有其他知名多头跟随表态；KOL 情绪指数是否持续恶化","src":"新浪财经 12-08（12/5 X 平台发文宣布 100% 清仓）","url":"https://finance.sina.com.cn/money/future/roll/2026-12-08/doc-inkcmqtk6060038.shtml"},{"d":"2026-12-05","a":"黄金反弹","t":"黄金逆势周涨 3.84% 至 3,795 美元","cat":"资金流","dir":1,"s":58,"hl":9,"decay":"2026-12-22","core":"定价重心已从短端利率转向中长期信用风险，这是黄金的换挡信号。","chain":"在美元指数 105、10Y 美债 5.06% 的双重压制下，黄金仍从低点反弹近 10.8%。按传统框架这不该发生。说明市场买的不再是「降息预期」，而是「法币信用与加密资产的双重不确定性」——这对黄金是结构性利多。","watch":"实际利率（10Y TIPS）是否回落至 1.5% 下方；金价能否站稳 3,800","src":"腾讯新闻 12-06（现货收 3,795，周涨 140.51 美元 / 3.84%）","url":"https://news.qq.com/rain/a/20261206A0DIK200"},{"d":"2026-12-08","a":"NSA 限研究","t":"NSA 限制 AI 密码学研究 · 三大实验室已暂停","cat":"技术","dir":1,"s":76,"hl":21,"decay":"2027-02-28","core":"恐慌的源头被官方按住了一只手——叙事修复的第一根针。","chain":"NSA 拟要求敏感密码学研究者持安全许可，Anthropic（10月）、谷歌（11月）、OpenAI 均已暂停相关研究。这意味着「AI 攻破加密」的叙事短期失去推进器，恐慌溢价开始回吐。但这是行政约束，不是技术证伪。","watch":"是否出台正式规则；若有实验室恢复研究，叙事将重启","src":"新浪财经资讯早班车 12-08 · 百度百科（媒体报道日）","url":"https://stock.finance.sina.com.cn/stock/go.php/vReport_Show/kind/11/rptid/849952320237/index.phtml"},{"d":"2026-12-10","a":"FOMC 决议","t":"FOMC 决议 + 点阵图（12/10 03:00 北京时间）","cat":"政策","dir":-1,"s":92,"hl":8,"decay":"2026-12-17","core":"加息 25bp 已定价 95%，真正的变量是点阵图里的 2027 年路径。","chain":"市场已把 25bp 完全计入。若点阵图显示 2027 年还有 2 次加息 → 美元走强、压制风险资产；若声明删去「进一步收紧」措辞 → 紧缩见顶，BTC 与黄金同步反弹。声明措辞比利率数字重要十倍。","watch":"声明是否保留 additional firming；点阵图 2027 年中值是否上移","src":"美联储官网 FOMC 日程 · 腾讯新闻 12-09（12/10 03:00 北京时间）","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm"},{"d":"2026-12-10","a":"11 月 CPI","t":"美国 11 月 CPI（21:30 北京时间）","cat":"宏观","dir":-1,"s":85,"hl":10,"decay":"2026-12-24","core":"前值 4.0%。核心环比一旦 ≥0.3%，1 月加息重新定价，这是本周第二个雷。","chain":"10 月 CPI 同比 4.0%、核心 3.3%。11 月汽油价格大跌可能压出环比负值，但核心服务黏性极强。市场共识：CPI 高于 3.7% 将重新定价 2027-01 加息，直接打断 BTC 的反弹。","watch":"核心 CPI 环比是否 ≥0.3%；发布后 CME 1 月加息概率变化","src":"腾讯新闻 12-06（12/10 21:30 公布，前值 4.0%）","url":"https://news.qq.com/rain/a/20261206A0DIK200"},{"d":"2026-12-11","a":"停摆风险","t":"美国政府临时拨款到期 · 停摆风险","cat":"政策","dir":-1,"s":54,"hl":5,"decay":"2026-12-20","core":"尾部变量：短期扰动风险资产，中期利好黄金。","chain":"若停摆，避险资金流向黄金与美债，风险资产承压。但历史上停摆多为政治博弈，对中期定价影响有限。对黄金是净利多，对 BTC 是净利空——两者在避险属性上的分化会再次显现。","watch":"两党是否达成短期延期协议","src":"新浪财经资讯早班车 12-08（临时拨款 12/11 到期）","url":"https://stock.finance.sina.com.cn/stock/go.php/vReport_Show/kind/11/rptid/849952320237/index.phtml"},{"d":"2026-12-17","a":"ECB 加息","t":"欧洲央行加息 25bp 至 2.75%","cat":"政策","dir":-1,"s":57,"hl":7,"decay":"2026-12-31","core":"全球央行同步拧紧水龙头，边际影响小于美联储。","chain":"ECB 通胀 3.7%，12 月加息已被充分定价。与美联储形成共振，但欧元走弱反而推升美元指数，间接压制黄金。真正要盯的是 ECB 对 2027 年路径的表述。","watch":"欧元/美元走势；ECB 对 2027 年利率路径的措辞","src":"中国金融信息网 央行圆桌汇 12-07（12/17 加息 25bp 至 2.75% 为市场预期）","url":"https://www.cnfin.com/yw-lb/detail/20261207/4505426_1.html"},{"d":"2026-12-18","a":"日央行加息","t":"日本央行加息至 1.5%（37 年来首次一年三次）","cat":"政策","dir":-2,"s":74,"hl":14,"decay":"2027-01-15","core":"最容易被忽略的炸弹：日元套息逆转会抽走全球风险资产的流动性。","chain":"日央行 12/17-18 会议，从 1.25% 提至 1.5%，为 1995 年以来最高。日元利率上行 → 套息交易（借日元买风险资产）平仓 → 全球流动性收缩。2024 年 8 月的 carry trade 崩塌曾让全球股市单日暴跌，BTC 同步重挫。","watch":"USD/JPY 是否跌破 150；日经与 BTC 的短期相关性是否骤升","src":"共同社 / 腾讯新闻 12-06（12/17-18 会议，1.25%→1.5%）","url":"https://news.qq.com/rain/a/20261206A0DIK200"},{"d":"2027-01-07","a":"央行购金","t":"中国央行 12 月黄金储备数据","cat":"资金流","dir":1,"s":50,"hl":20,"decay":"2027-02-15","core":"央行购金是这轮黄金长牛最硬的底层支撑，对价格不敏感。","chain":"中国央行连续多月增持；波兰央行提议 2027 年底储备达 1,000 吨（当前 700 吨，2026 年已购 140 吨）。央行买盘只看战略不看价格，构成黄金的长期底部。若增持中断，才是真正的警号。","watch":"月度增持是否中断；连续 2 月零增持则需警惕","src":"无官方公告日期 · 央行通常每月初公布上月储备（日期为推定）","url":"","est":true}];
+const LONG=[{"d":"2027-01-27","t":"FOMC","dir":-1},{"d":"2027-03-17","t":"FOMC","dir":-1},{"d":"2027-04-28","t":"FOMC","dir":-1},{"d":"2027-06-09","t":"FOMC","dir":-1},{"d":"2027-07-28","t":"FOMC","dir":-1},{"d":"2027-09-15","t":"FOMC","dir":-1},{"d":"2027-10-27","t":"FOMC 战略会(不投票)","dir":0},{"d":"2027-11-17","t":"FOMC 年内最后","dir":-1},{"d":"2028-01-26","t":"FOMC","dir":-1},{"d":"2028-04-20","t":"BTC 第四次减半(约)","dir":1}];
+const EVT_UPDATED="2026-12-09";
+const SECTORS=[{"n":"SOXX 半导体","ab":"SOXX","first":"2010-05","months":200,"dd":-38.6,"r1":15.2,"d1":-4.5,"c1":188,"r3":43.2,"d3":-8.3,"c3":164,"r5":84.9,"d5":-8.1,"c5":140,"px":[100.0,92.7,97.6,87.4,100.4,107.3,112.6,118.2,126.2,133.8,125.4,129.0,126.3,117.8,111.3,102.6,97.4,111.2,107.2,104.8,117.8,122.4,126.4,119.3,106.8,106.8,111.2,115.0,111.0,106.8,109.0,111.8,120.3,124.7,127.6,129.8,137.2,137.2,140.3,134.8,144.6,149.4,150.7,158.2,156.5,167.0,173.9,170.7,178.2,189.1,180.8,192.4,190.6,191.3,205.0,205.5,195.5,214.3,208.5,205.8,224.0,205.0,194.6,184.6,182.0,200.2,205.2,201.3,186.1,189.3,205.9,196.4,213.5,211.1,234.5,245.6,255.8,252.1,270.3,278.5,290.2,298.3,311.5,309.7,336.8,319.8,335.3,345.0,362.9,395.3,394.9,389.3,422.9,423.9,413.6,387.6,430.6,410.9,427.6,438.7,428.5,377.3,389.5,364.1,400.7,426.3,441.0,492.2,410.7,463.5,489.6,478.3,496.1,526.4,547.8,591.3,572.4,545.8,484.9,555.4,595.1,641.4,687.7,727.5,724.0,726.0,859.9,903.0,932.2,992.9,1011.6,1007.0,1032.4,1085.1,1091.5,1118.4,1067.7,1136.6,1267.4,1301.2,1150.4,1137.6,1137.7,963.4,1024.3,841.7,980.6,890.0,771.5,790.2,939.2,844.6,979.8,994.8,1082.0,1002.9,1160.0,1236.0,1304.3,1244.3,1158.2,1081.8,1256.0,1411.5,1435.9,1597.7,1662.3,1574.5,1721.8,1817.0,1734.1,1702.9,1703.0,1611.9,1590.8,1594.0,1613.5,1542.4,1393.7,1361.6,1517.9,1771.8,1781.6,1820.9,2016.7,2280.2,2207.2,2243.3,2579.6,2624.2,2449.7,3439.4,4241.8,4778.3,3765.1,3810.9,4243.3,3518.5,3087.3,2931.5],"ms":["2010-05","2010-06","2010-07","2010-08","2010-09","2010-10","2010-11","2010-12","2011-01","2011-02","2011-03","2011-04","2011-05","2011-06","2011-07","2011-08","2011-09","2011-10","2011-11","2011-12","2012-01","2012-02","2012-03","2012-04","2012-05","2012-06","2012-07","2012-08","2012-09","2012-10","2012-11","2012-12","2013-01","2013-02","2013-03","2013-04","2013-05","2013-06","2013-07","2013-08","2013-09","2013-10","2013-11","2013-12","2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"有色ETF","ab":"有色","first":"2017-09","months":112,"dd":-43.0,"r1":2.4,"d1":-8.4,"c1":100,"r3":22.7,"d3":-16.9,"c3":76,"r5":22.2,"d5":-22.2,"c5":52,"px":[100.0,94.7,89.0,91.1,91.0,88.7,85.7,80.3,78.0,70.0,68.4,60.1,60.7,54.1,52.9,50.3,48.7,61.8,63.5,58.8,59.4,60.7,58.9,61.0,58.5,55.3,56.7,67.6,67.1,65.3,57.2,59.4,61.8,65.6,82.0,81.8,72.5,74.2,92.8,99.5,103.8,113.2,98.5,107.8,118.9,111.5,145.3,170.4,138.5,138.7,146.6,135.4,119.4,144.3,124.2,108.3,116.9,131.6,125.1,118.5,107.0,101.7,111.3,104.2,121.4,115.9,111.1,109.7,100.0,101.1,107.0,97.1,96.3,93.9,89.0,91.4,80.1,90.3,102.5,104.9,104.5,96.0,93.1,88.8,111.3,102.4,101.8,95.5,100.7,98.5,106.9,102.0,103.3,113.6,123.4,151.4,171.2,181.1,176.7,201.0,245.8,253.5,207.1,221.9,205.1,193.0,186.3,203.8,176.4,151.8,144.3,144.5],"ms":["2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"机器人ETF","ab":"机器人","first":"2021-12","months":61,"dd":-25.8,"r1":5.1,"d1":-9.9,"c1":49,"r3":18.8,"d3":-22.6,"c3":25,"r5":5.1,"d5":-23.7,"c5":1,"px":[100.0,88.7,87.8,76.0,66.5,72.3,82.6,86.6,77.0,69.3,71.7,72.6,69.2,78.5,81.5,84.9,79.4,80.5,87.8,83.8,80.7,79.0,74.1,76.6,74.5,59.2,71.4,72.5,71.7,68.9,63.9,61.0,57.4,71.3,72.6,79.5,78.3,82.3,95.1,90.6,86.4,83.4,85.7,89.3,103.1,110.1,103.6,95.6,102.6,107.2,109.3,92.4,103.9,112.6,115.8,96.3,98.0,90.3,83.3,89.4,85.9],"ms":["2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"芯片ETF","ab":"芯片A","first":"2020-02","months":83,"dd":-47.1,"r1":4.1,"d1":-8.7,"c1":71,"r3":17.1,"d3":-26.7,"c3":47,"r5":51.0,"d5":-36.9,"c5":23,"px":[100.0,78.9,90.2,90.1,102.6,117.8,108.2,99.5,99.1,105.1,106.5,110.8,107.0,97.4,107.3,112.6,138.2,160.9,143.1,133.5,139.4,146.6,142.1,121.6,129.0,111.0,94.2,102.1,112.4,100.5,100.2,87.8,89.7,90.8,87.3,92.8,90.2,99.8,97.7,96.0,91.8,91.4,86.7,82.5,86.7,85.0,81.3,63.9,76.8,73.8,73.6,72.1,74.0,78.9,71.7,84.8,103.5,105.9,107.0,103.1,115.9,107.7,109.6,102.6,107.3,110.3,144.5,165.3,154.1,144.7,151.1,175.4,171.2,141.5,181.0,217.5,295.8,195.1,203.8,183.8,136.6,160.6,156.4],"ms":["2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"半导体ETF","ab":"半导A","first":"2019-06","months":91,"dd":-45.4,"r1":8.0,"d1":-9.3,"c1":79,"r3":10.8,"d3":-25.5,"c3":55,"r5":46.1,"d5":-36.3,"c5":31,"px":[100.0,106.0,112.7,120.3,120.3,124.3,143.0,182.5,202.8,158.2,181.3,181.3,205.2,234.3,216.3,196.8,200.4,215.9,209.2,204.8,197.2,178.1,200.4,212.7,266.1,307.2,258.2,249.4,249.8,272.1,259.0,221.5,233.1,203.6,172.9,188.4,202.0,183.7,184.5,163.3,170.5,172.1,164.1,175.3,171.3,194.8,191.6,189.2,178.1,176.9,168.1,161.4,170.1,168.1,160.2,121.9,146.6,140.6,140.2,138.2,141.4,149.0,135.5,158.2,196.4,200.4,201.2,197.2,220.7,209.2,211.2,198.4,209.2,213.9,274.9,313.9,292.0,277.3,291.6,341.0,335.9,282.1,362.2,430.3,598.8,395.2,421.5,380.5,286.9,335.9,326.7],"ms":["2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"军工ETF","ab":"军工","first":"2016-08","months":125,"dd":-37.7,"r1":0.7,"d1":-8.8,"c1":113,"r3":5.5,"d3":-18.0,"c3":89,"r5":11.8,"d5":-24.3,"c5":65,"px":[100.0,94.9,97.3,98.2,95.6,99.6,101.2,102.1,96.5,82.6,86.3,84.5,87.5,91.2,86.8,83.8,82.3,77.8,76.4,83.2,82.4,74.4,67.9,70.6,67.0,69.8,62.0,63.8,60.2,62.2,74.2,80.1,74.2,72.2,72.1,76.3,79.1,74.9,72.1,70.9,74.1,77.2,80.3,73.2,79.7,79.2,81.6,105.5,112.1,106.5,101.4,110.3,125.9,116.2,113.2,101.9,97.2,111.3,112.6,117.9,136.3,121.0,127.4,144.3,142.4,117.4,123.1,110.2,95.9,105.7,114.4,116.4,111.1,106.2,118.3,110.9,105.2,112.1,111.1,106.6,106.6,105.2,109.9,105.4,101.2,98.1,95.0,95.6,93.8,76.0,86.3,88.0,87.1,88.5,85.9,89.9,82.4,97.8,106.3,104.2,101.9,95.8,98.3,99.8,97.6,102.4,112.1,115.9,128.2,120.6,117.7,114.6,134.2,141.3,151.5,127.5,136.8,125.5,125.1,106.8,111.6,107.6,96.0,96.4,94.3],"ms":["2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12","2018-01","2018-02","2018-03","2018-04","2018-05","2018-06","2018-07","2018-08","2018-09","2018-10","2018-11","2018-12","2019-01","2019-02","2019-03","2019-04","2019-05","2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"电力ETF","ab":"电力","first":"2022-01","months":60,"dd":-17.6,"r1":1.5,"d1":-3.7,"c1":48,"r3":5.5,"d3":-4.0,"c3":24,"px":[100.0,106.6,96.6,93.0,99.4,100.7,103.2,103.9,95.6,93.9,101.0,97.7,99.1,99.5,98.4,103.2,108.9,106.5,104.8,99.9,98.6,98.0,98.0,98.3,101.0,105.4,110.0,111.8,115.7,118.2,116.5,111.9,121.1,114.0,109.6,112.2,106.2,104.9,107.1,108.4,110.4,110.0,111.4,113.7,114.3,120.5,116.4,113.4,116.4,123.7,124.9,125.5,140.5,116.9,121.4,117.2,117.0,116.2,116.4,115.9],"ms":["2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"创新药ETF","ab":"创新药","first":"2020-04","months":81,"dd":-49.5,"r1":-3.9,"d1":-10.6,"c1":69,"r3":-12.8,"d3":-28.6,"c3":45,"r5":-4.8,"d5":-37.1,"c5":21,"px":[100.0,104.7,123.0,149.0,139.8,125.7,129.8,118.5,133.8,135.9,133.3,130.7,148.1,149.9,147.4,136.9,126.7,131.7,126.0,129.1,120.5,100.4,103.4,107.0,91.0,90.6,103.5,93.5,90.7,81.7,87.0,90.6,89.9,97.0,94.0,88.3,88.2,83.5,78.8,80.8,77.2,81.1,84.2,84.7,79.2,61.4,70.1,67.1,67.5,63.9,58.9,61.4,59.4,73.1,68.7,70.8,66.9,65.1,68.3,71.0,70.3,75.9,76.0,88.6,91.5,93.1,88.5,84.2,79.8,80.4,78.9,78.7,80.2,73.6,77.2,80.9,81.4,83.7,75.3,77.4,75.7],"ms":["2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"医疗ETF","ab":"医疗","first":"2019-06","months":91,"dd":-64.7,"r1":-3.7,"d1":-11.3,"c1":79,"r3":-17.7,"d3":-29.2,"c3":55,"r5":-23.3,"d5":-42.7,"c5":31,"px":[100.0,100.9,109.7,113.4,119.9,116.8,119.3,126.7,141.5,135.5,149.4,160.5,192.0,212.2,211.4,198.9,212.5,191.8,222.7,243.8,227.0,215.3,242.6,255.1,267.3,231.5,198.9,219.6,205.4,202.6,192.3,158.8,164.5,159.1,146.9,146.9,164.8,149.4,144.6,133.0,137.5,141.2,144.3,153.7,147.2,141.5,133.8,125.9,120.2,122.2,115.9,118.5,118.5,117.6,111.1,91.5,101.7,95.2,95.5,92.0,84.4,85.2,79.8,100.0,96.9,96.9,92.9,88.4,97.2,95.5,90.1,93.2,94.0,104.8,109.9,111.4,105.1,98.3,96.6,101.1,100.6,93.8,95.5,89.5,86.9,93.8,96.3,99.1,95.2,95.7,94.3],"ms":["2019-06","2019-07","2019-08","2019-09","2019-10","2019-11","2019-12","2020-01","2020-02","2020-03","2020-04","2020-05","2020-06","2020-07","2020-08","2020-09","2020-10","2020-11","2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]},{"n":"光伏ETF","ab":"光伏","first":"2020-12","months":73,"dd":-65.7,"r1":-7.3,"d1":-15.5,"c1":61,"r3":-22.7,"d3":-35.6,"c3":37,"r5":-6.7,"d5":-43.2,"c5":13,"px":[100.0,107.7,100.4,92.3,97.3,103.3,119.1,142.3,164.8,149.0,165.6,156.1,150.7,128.1,138.6,123.5,105.5,124.2,148.9,154.6,141.5,130.2,130.2,127.4,121.0,133.9,127.1,118.0,111.9,103.8,109.4,103.7,92.5,89.0,81.2,76.1,78.3,66.6,74.3,73.5,69.8,69.9,59.9,60.7,58.6,72.2,79.7,74.1,66.6,63.0,65.7,63.0,56.5,56.3,59.3,63.0,73.2,84.0,87.5,84.3,84.7,94.0,100.0,91.0,93.6,94.6,91.7,71.8,73.4,68.3,58.9,59.7,56.9],"ms":["2020-12","2021-01","2021-02","2021-03","2021-04","2021-05","2021-06","2021-07","2021-08","2021-09","2021-10","2021-11","2021-12","2022-01","2022-02","2022-03","2022-04","2022-05","2022-06","2022-07","2022-08","2022-09","2022-10","2022-11","2022-12","2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"]}];
+const EVO=[[6, 14.6, 15.0], [9, 47.4, 34.4], [12, 102.7, 63.8], [15, 58.1, 51.8], [18, 80.2, 68.3], [21, 95.1, 76.8], [24, 143.1, 109.8], [27, 155.7, 122.9], [30, 226.6, 173.8], [33, 235.1, 168.4], [36, 198.4, 181.3], [39, 156.8, 116.3], [42, 119.6, 61.7], [48, 94.8, 77.2], [54, 89.9, 80.7], [60, 214.9, 196.1]];
+const HIST={"btc": {"1": [-53.2, 24.58, 65.3, 372.1, 48.27, -49.6], "3": [-36.5, 96.53, 90.9, 671.4, 49.16, -51.3], "5": [9.0, 163.56, 100.0, 340.7, 39.94, -51.3]}, "btc_deep": {"1": [-16.1, 47.5, 96.2, 372.1, 97.81, -33.7], "3": [-2.8, 164.94, 96.2, 567.5, 74.71, -33.7], "5": [120.9, 206.17, 100.0, 338.7, 46.53, -33.7]}, "gold": {"1": [-23.9, 2.81, 61.7, 47.0, 5.22, -21.9], "3": [-21.4, 8.62, 72.0, 109.9, 5.44, -24.0], "5": [-23.6, 21.46, 77.9, 143.8, 7.71, -24.0]}, "gold_deep": {"1": [-7.7, 0.3, 53.0, 12.5, null, -12.0], "3": [-3.0, 7.0, 93.0, 34.0, null, -18.0], "5": [-1.5, 21.9, 93.0, 49.3, null, -22.0]}, "combo": {"1": [-27.1, 19.7, 73.0, 183.2, null, -30.0], "3": [-7.9, 66.6, 95.0, 343.6, null, -32.0], "5": [31.2, 107.6, 100.0, 191.2, null, -32.0]}, "combo_deep": {"1": [16.7, 38.5, 100.0, 183.2, null, -22.0], "3": [21.5, 122.6, 100.0, 290.2, null, -24.0], "5": [92.4, 118.1, 100.0, 159.7, null, -28.0]}};
+
+const money=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:0});
+let state={y:3,amt:1000,w:50,mode:'fixed',scope:'deep'};
+const GFX={btc:47122.11,gold:3751.93};
+
+function fmtPct(v){return (v>0?'+':'')+v.toFixed(1)+'%';}
+
+// ---- 核心：按配置估算（历史分布插值 + 加权） ----
+// ---- 核心：分段线性插值，50% 权重锚定真实联合回测 ----
+function lerp(w,vG,vA,vB){ return w<=0.5 ? vG+(vA-vG)*(w/0.5) : vA+(vB-vA)*((w-0.5)/0.5); }
+function estimate(){
+  const y=String(state.y), w=state.w/100;
+  const sc=state.scope==='deep'?'_deep':'';
+  const mode_adj=state.mode==='smart'?1.15:1.0;
+  const b=HIST['btc'+sc][y], g=HIST['gold'+sc][y], a=HIST['combo'+sc][y];
+  const med=lerp(w,g[1],a[1],b[1])*mode_adj;
+  const lo=lerp(w,g[0],a[0],b[0]);
+  const hi=lerp(w,g[3],a[3],b[3]);
+  const dd=lerp(w,g[5],a[5],b[5]);
+  const win=lerp(w,g[2],a[2],b[2]);
+  const per=state.amt*12*state.y;
+  const cost=per*2;
+  return {cost, per, med, lo, hi, dd, win, final:cost*(1+med/100)};
+}
+
+function render(){
+  const e=estimate();
+  document.getElementById('r-cost').textContent=money(e.cost);
+  document.getElementById('r-months').textContent=state.y*12+' 期 × '+money(state.amt*2)+' 元';
+  document.getElementById('r-final').textContent=money(e.final);
+  const p=e.final-e.cost;
+  const pe=document.getElementById('r-profit');
+  pe.textContent=(p>=0?'浮盈 +':'浮亏 ')+money(p);
+  pe.style.color=p>=0?'var(--up)':'var(--dn)';
+  document.getElementById('r-dd').textContent=e.dd.toFixed(0)+'%';
+  document.getElementById('r-win').textContent=e.win.toFixed(0)+'%';
+  document.getElementById('lb-lo').textContent=fmtPct(e.lo);
+  document.getElementById('lb-mid').textContent=fmtPct(e.med);
+  document.getElementById('lb-hi').textContent=fmtPct(e.hi);
+  document.getElementById('lb-lo').style.color=e.lo>=0?'var(--up)':'var(--dn)';
+  document.getElementById('lb-hi').style.color='var(--up)';
+}
+
+// ---- 情景表 ----
+const SCEN=[
+ ['乐观 25%','+35%','+220%','+360%','+6%','+45%','+85%'],
+ ['基准 45%','+10%','+110%','+190%','+2%','+25%','+55%'],
+ ['悲观 25%','−28%','+20%','+75%','−5%','+12%','+30%'],
+ ['极端 5%','−45%','−35%','+10%','−10%','+5%','+15%'],
+];
+(function(){
+  const tb=document.getElementById('tb-scen');
+  const yrs=[1,3,5];
+  SCEN.forEach((row,i)=>{
+    yrs.forEach((y,j)=>{
+      const per=1000*12*y, cost=per*2;
+      const bv=per*(1+parseFloat(row[1+j].replace('+','').replace('−','-'))/100);
+      const gv=per*(1+parseFloat(row[4+j].replace('+','').replace('−','-'))/100);
+      const tot=bv+gv, pl=tot-cost, ret=(tot/cost-1)*100;
+      const tr=document.createElement('tr');
+      if(i===1&&y===3) tr.className='hl';
+      tr.innerHTML='<td>'+(j===0?row[0]:'')+'</td><td>'+y+' 年</td><td>'+money(cost)+'</td><td>'+money(bv)+'</td><td>'+money(gv)+'</td><td><b>'+money(tot)+'</b></td><td style="color:'+(pl>=0?'var(--up)':'var(--dn)')+'">'+(pl>=0?'+':'')+money(pl)+'</td><td style="color:'+(ret>=0?'var(--up)':'var(--dn)')+'">'+(ret>=0?'+':'')+ret.toFixed(1)+'%</td>';
+      tb.appendChild(tr);
+    });
+  });
+})();
+
+// ---- 演化曲线 ----
+function drawEvo(){
+  const cv=document.getElementById('c-evo');
+  const dpr=window.devicePixelRatio||1;
+  const W=cv.clientWidth, H=300;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const c=cv.getContext('2d'); c.scale(dpr,dpr);
+  const pad={l:52,r:16,t:18,b:34};
+  const pw=W-pad.l-pad.r, ph=H-pad.t-pad.b;
+  const maxY=260, minY=-10;
+  const X=m=>pad.l+(m-0)/60*pw;
+  const Y=v=>pad.t+(maxY-v)/(maxY-minY)*ph;
+  // grid
+  c.strokeStyle='#1b2436'; c.lineWidth=1;
+  c.font='10px -apple-system,sans-serif'; c.fillStyle='#5d6880';
+  for(let v=0;v<=250;v+=50){
+    const y=Y(v); c.beginPath(); c.moveTo(pad.l,y); c.lineTo(W-pad.r,y); c.stroke();
+    c.textAlign='right'; c.fillText(v+'%',pad.l-8,y+3);
+  }
+  [0,6,12,18,24,30,36,42,48,54,60].forEach(m=>{
+    const x=X(m); c.textAlign='center'; c.fillText(m+'月',x,H-14);
+  });
+  // peak zone
+  c.fillStyle='rgba(91,141,239,.10)';
+  c.fillRect(X(30),pad.t,X(36)-X(30),ph);
+  // lines
+  const drawLine=(idx,color)=>{
+    const solid=EVO.filter(p=>p[0]<=42), dash=EVO.filter(p=>p[0]>=42);
+    c.strokeStyle=color; c.lineWidth=2; c.lineJoin='round';
+    c.setLineDash([]);
+    c.beginPath(); solid.forEach((p,i)=>{ const x=X(p[0]),y=Y(p[idx]); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+    c.setLineDash([4,4]);
+    c.beginPath(); dash.forEach((p,i)=>{ const x=X(p[0]),y=Y(p[idx]); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle=color;
+    EVO.forEach(p=>{ c.globalAlpha=p[0]>42?0.55:1; c.beginPath(); c.arc(X(p[0]),Y(p[idx]),p[0]>42?2.2:2.6,0,7); c.fill(); c.globalAlpha=1; });
+  };
+  drawLine(1,'#e5484d');
+  drawLine(2,'#e8b339');
+  // peak labels
+  c.fillStyle='#5b8def'; c.font='600 10px -apple-system,sans-serif'; c.textAlign='center';
+  c.fillText('峰值区',X(33),pad.t-4);
+  c.fillStyle='#5d6880'; c.font='9px -apple-system,sans-serif'; c.textAlign='right';
+  c.fillText('n≤6，参考性下降',W-pad.r-4,pad.t+12);
+}
+
+// ---- 实时抓取 ----
+async function refresh(){
+  const btn=event.target; const old=btn.textContent; btn.textContent='抓取中…';
+  try{
+    const r1=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT').then(r=>r.json());
+    const r2=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=PAXGUSDT').then(r=>r.json());
+    applyLive(parseFloat(r1.lastPrice),parseFloat(r1.priceChangePercent),parseFloat(r2.lastPrice),parseFloat(r2.priceChangePercent));
+    btn.textContent='✓ 已更新';
+  }catch(e){
+    btn.textContent='⚠ 需 http 访问，用快照';
+  }
+  setTimeout(()=>btn.textContent=old,2200);
+}
+function applyLive(bp,bc,gp,gc){
+  GFX.btc=bp; GFX.gold=gp;
+  document.getElementById('btc-px').textContent=money(bp);
+  document.getElementById('gold-px').textContent=money(gp);
+  const b1=document.getElementById('btc-chg'), b2=document.getElementById('gold-chg');
+  b1.textContent=(bc>=0?'▲ +':'▼ ')+bc.toFixed(2)+'%';
+  b1.style.color=bc>=0?'var(--up)':'var(--dn)';
+  b2.textContent=(gc>=0?'▲ +':'▼ ')+gc.toFixed(2)+'%';
+  b2.style.color=gc>=0?'var(--up)':'var(--dn)';
+  const athB=126200;
+  document.getElementById('btc-sub').textContent='距历史高点 '+((bp/athB-1)*100).toFixed(1)+'% · 极端超卖';
+  document.getElementById('gold-sub').textContent='距历史高点 '+((gp/5595-1)*100).toFixed(1)+'% · 中期调整';
+  document.getElementById('asof').textContent=new Date().toLocaleString('zh-CN',{hour12:false});
+}
+
+// ================= 事件看板 =================
+const DAY=864e5;
+const D=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c);};
+const NOW=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());};
+const fmt=s=>s.slice(5).replace("-","/");
+
+// s=基础强度(0-100) hl=影响半衰期(天) decay=消退日 dir:1利多 -1利空 0中性
+/* events injected from data/dca/events.json */
+
+// 长期日程（仅在月历中显示，不占每日看板）
+/* long schedule injected */
+
+function evtScore(e){
+  const dd=(NOW()-D(e.d))/DAY;
+  if(dd<0) return e.s;
+  return Math.round(e.s*Math.pow(0.5,dd/e.hl));
+}
+function evtStat(e){
+  const n=NOW();
+  if(n<D(e.d)) return "pending";
+  if(n>=D(e.decay)) return "expired";
+  return "active";
+}
+function evtCard(e){
+  const s=evtStat(e), sc=evtScore(e);
+  const col=e.dir>0?"#e5484d":(e.dir<0?"#30a46c":"#8b96ad");
+  const badge=e.dir>0?'<span class="evt-badge b-up">▲ 利多</span>'
+             :e.dir<0?'<span class="evt-badge b-dn">▼ 利空</span>'
+             :'<span class="evt-badge b-mid">◆ 中性</span>';
+  const total=Math.max(1,(D(e.decay)-D(e.d))/DAY);
+  const passed=Math.max(0,Math.min(total,(NOW()-D(e.d))/DAY));
+  const pct=s==="expired"?100:Math.round(passed/total*100);
+  const left=Math.ceil((D(e.decay)-NOW())/DAY);
+  const life = s==="expired" ? `已于 ${fmt(e.decay)} 消退`
+             : s==="pending" ? `待发生 · ${Math.ceil((D(e.d)-NOW())/DAY)} 天后`
+             : `影响至 ${fmt(e.decay)} · 剩 ${left} 天`;
+  return `<div class="evt" style="--dc:${col}">
+    <div class="evt-top">
+      <span class="evt-date">${fmt(e.d)}</span>${badge}
+      <span class="evt-badge b-mid">${e.cat}</span>${e.est?'<span class="est">日期推定</span>':''}
+      <span class="evt-score">影响 ${sc}</span>
+    </div>
+    <div class="evt-title">${e.t}</div>
+    <div class="evt-core">${e.core}</div>
+    <div class="evt-chain">${e.chain}</div>
+    <div class="evt-src">来源：${e.src||'—'}${e.url?'<a href="'+e.url+'" target="_blank" rel="noopener">原文 ↗</a>':''}</div>
+    <div class="evt-foot">
+      <div class="evt-watch"><b>跟踪</b> ${e.watch}</div>
+      <div class="evt-life">${life}<div class="life-track"><div class="life-fill" style="width:${pct}%"></div></div></div>
+    </div>
+  </div>`;
+}
+
+function viewDay(){
+  const list=EVENTS.filter(e=>evtStat(e)!=="expired")
+    .map(e=>({e,s:evtScore(e)})).sort((a,b)=>b.s-a.s);
+  let n=Math.min(5,list.length);
+  while(n<list.length&&n<8&&list[n].s>65) n++;
+  const tip=`<div class="note" style="margin-bottom:14px;font-size:11.5px">事件库更新 ${EVT_UPDATED} · 在册 ${list.length} 条 · 展示 ${n} 条${
+    n>5?'（第 6 条影响分仍 >65，自动扩展）':''} · 数据时点 ${new Date().toLocaleString('zh-CN',{hour12:false})}</div>`;
+  document.getElementById("evt-body").innerHTML=tip+
+    `<div class="evt-list">${list.slice(0,n).map(x=>evtCard(x.e)).join("")}</div>`;
+}
+function viewWeek(){
+  const n=NOW(), dow=(n.getDay()+6)%7, mon=new Date(n.getTime()-dow*DAY);
+  let h='<div>';
+  for(let i=0;i<7;i++){
+    const d=new Date(mon.getTime()+i*DAY);
+    const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const evs=EVENTS.filter(e=>e.d===ds);
+    const isNow=d.getTime()===n.getTime();
+    h+=`<div class="wk-day"><div class="wk-d${isNow?' now':''}">${"一二三四五六日"[i]}<b>${String(d.getDate()).padStart(2,"0")}</b></div><div>`;
+    if(!evs.length) h+='<div class="wk-empty">—</div>';
+    evs.forEach(e=>{h+=`<div class="wk-ev"><i class="${e.dir>0?'dc':'sc'}">${e.dir>0?'利多':'利空'}</i><span>${e.t}</span></div>`;});
+    h+='</div></div>';
+  }
+  document.getElementById("evt-body").innerHTML=h+'</div>';
+}
+let calY,calM;
+function viewMonth(){
+  const first=new Date(calY,calM,1), off=(first.getDay()+6)%7;
+  const days=new Date(calY,calM+1,0).getDate(), n=NOW();
+  let h=`<div class="cal-nav"><button onclick="calShift(-1)">‹</button><span class="m">${calY} 年 ${calM+1} 月</span><button onclick="calShift(1)">›</button></div><div class="cal">`;
+  "一二三四五六日".split("").forEach(x=>h+=`<div class="cal-h">${x}</div>`);
+  for(let i=0;i<off;i++) h+='<div class="cal-d off"></div>';
+  for(let d=1;d<=days;d++){
+    const ds=`${calY}-${String(calM+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const isNow=(calY===n.getFullYear()&&calM===n.getMonth()&&d===n.getDate());
+    const evs=EVENTS.filter(e=>e.d===ds), sc=LONG.filter(e=>e.d===ds);
+    h+=`<div class="cal-d${isNow?' today':''}"><div class="cal-n">${d}</div>`;
+    evs.slice(0,2).forEach(e=>{
+      const cls=e.dir>0?'up':(e.dir<0?'dn':'mid');
+      h+=`<span class="cal-e ${cls}" title="${e.t}">${e.a||e.t.slice(0,8)}</span>`;
+    });
+    sc.slice(0,1).forEach(e=>h+=`<span class="cal-e sched">${e.t}</span>`);
+    if(evs.length>2) h+=`<span class="cal-more">+${evs.length-2} 条</span>`;
+    h+='</div>';
+  }
+  h+='</div>';
+  // 本月持续影响甘特条
+  const mStart=new Date(calY,calM,1), mEnd=new Date(calY,calM+1,0), daysIn=days;
+  const act=EVENTS.filter(e=>{const a=D(e.d),z=D(e.decay);return z>=mStart&&a<=mEnd&&evtStat(e)!=="expired";})
+                  .map(e=>({e,s:evtScore(e)}))
+                  .sort((a,b)=>b.s-a.s).slice(0,10);
+  if(act.length){
+    h+='<div style="margin-top:20px"><div class="note" style="font-size:11px;margin-bottom:10px"><b>本月影响区间</b>（横条 = 该事件仍在影响的时间跨度，右端即下架日 · 按影响分排序前 10 · 跨月事件在本月右边界截断，剩余天数按实际消退日计）</div>';
+    act.forEach(x=>{
+      const e=x.e;
+      const a=new Date(Math.max(D(e.d).getTime(),mStart.getTime()));
+      const z=new Date(Math.min(D(e.decay).getTime(),mEnd.getTime()));
+      const left=((a-mStart)/DAY)/daysIn*100;
+      const w=Math.max(2,(((z-a)/DAY)+1)/daysIn*100);
+      const col=e.dir>0?'#e5484d':(e.dir<0?'#30a46c':'#8b96ad');
+      const mark=e.dir>0?'▲':(e.dir<0?'▼':'◆');
+      const leftDays=Math.ceil((D(e.decay)-NOW())/DAY);
+      h+=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px">
+        <div style="width:118px;font-size:10.5px;color:${col};white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${e.t}">${mark} ${e.a||e.t}</div>
+        <div style="flex:1;height:7px;background:var(--bg);border-radius:4px;position:relative">
+          <div style="position:absolute;left:${left}%;width:${w}%;top:0;bottom:0;background:${col};opacity:.5;border-radius:4px"></div>
+        </div>
+        <div style="width:62px;font-size:10px;color:var(--dim2);text-align:right">${leftDays>0?leftDays+' 天':'已消退'}</div>
+      </div>`;
+    });
+    h+='</div>';
+  }
+  document.getElementById("evt-body").innerHTML=h;
+}
+function calShift(k){calM+=k;if(calM>11){calM=0;calY++;}if(calM<0){calM=11;calY--;}viewMonth();}
+function viewArch(){
+  const list=EVENTS.filter(e=>evtStat(e)==="expired").sort((a,b)=>D(b.decay)-D(a.decay));
+  if(!list.length){
+    document.getElementById("evt-body").innerHTML='<div class="note" style="color:var(--dim2)">暂无已消退事件。每条事件到期后会自动归档到这里，不占主看板。</div>';
+    return;
+  }
+  document.getElementById("evt-body").innerHTML=
+    `<div class="note" style="margin-bottom:14px;font-size:11.5px">${list.length} 条已消退 · 按消退日倒序</div>`+
+    `<div class="evt-list">${list.map(e=>evtCard(e)).join("")}</div>`;
+}
+document.querySelectorAll("#evt-tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#evt-tabs button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");
+  const v=b.dataset.v;
+  if(v==="day")viewDay(); else if(v==="week")viewWeek(); else if(v==="month")viewMonth(); else viewArch();
+});
+(function(){const n=NOW();calY=n.getFullYear();calM=n.getMonth();viewDay();})();
+
+// ================= 行业定投对比 =================
+function drawSec(){
+  const cv=document.getElementById('c-sec');
+  if(!cv||!SECTORS) return;
+  const dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=360;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  const pad={l:54,r:20,t:26,b:46};
+  const pw=W-pad.l-pad.r, ph=H-pad.t-pad.b;
+  const X0=-40,X1=3, Y0=-28,Y1=48;
+  const X=v=>pad.l+(v-X0)/(X1-X0)*pw;
+  const Y=v=>pad.t+(Y1-v)/(Y1-Y0)*ph;
+
+  // 象限底色（右上：高收益低回撤）
+  c.fillStyle='rgba(232,179,57,.05)';
+  c.fillRect(X(-15),Y(Y1),X(X1)-X(-15),Y(10)-Y(Y1));
+
+  // 网格
+  c.strokeStyle='#1b2436'; c.lineWidth=1;
+  c.font='10px -apple-system,sans-serif'; c.fillStyle='#5d6880';
+  [-40,-30,-20,-10,0].forEach(v=>{
+    const x=X(v); c.beginPath(); c.moveTo(x,pad.t); c.lineTo(x,pad.t+ph); c.stroke();
+    c.textAlign='center'; c.fillText(v+'%',x,H-28);
+  });
+  [-20,-10,0,10,20,30,40].forEach(v=>{
+    const y=Y(v); c.beginPath(); c.moveTo(pad.l,y); c.lineTo(W-pad.r,y); c.stroke();
+    c.textAlign='right'; c.fillText(v+'%',pad.l-8,y+3);
+  });
+
+  // 象限分界
+  c.strokeStyle='#33415f'; c.setLineDash([3,4]);
+  c.beginPath(); c.moveTo(X(-15),pad.t); c.lineTo(X(-15),pad.t+ph); c.stroke();
+  c.beginPath(); c.moveTo(pad.l,Y(10)); c.lineTo(W-pad.r,Y(10)); c.stroke();
+  c.setLineDash([]);
+
+  // 轴标题
+  c.fillStyle='#8b96ad'; c.font='10.5px -apple-system,sans-serif';
+  c.textAlign='center'; c.fillText('3 年定投最深浮亏  → 越靠右越稳', pad.l+pw/2, H-8);
+  c.save(); c.translate(15,pad.t+ph/2); c.rotate(-Math.PI/2);
+  c.fillText('3 年定投收益  → 越靠上越赚',0,0); c.restore();
+
+  // 点位
+  const placed=[];
+  SECTORS.forEach(sc=>{
+    if(sc.r3==null||sc.d3==null) return;
+    const x=X(sc.d3), y=Y(sc.r3);
+    const good=sc.r3>10&&sc.d3>-15, lowRisk=sc.d3>-15, hiRet=sc.r3>10;
+    const col= good?'#e8b339' : (hiRet?'#f7931a' : (lowRisk?'#5b8def':'#5d6880'));
+    const r=Math.max(4.5,Math.min(11,Math.sqrt(sc.c3||20)*0.82));
+    c.beginPath(); c.arc(x,y,r,0,7); c.fillStyle=col; c.globalAlpha=.22; c.fill();
+    c.globalAlpha=1; c.strokeStyle=col; c.lineWidth=1.6; c.stroke();
+
+    // 标签防重叠
+    let lx=x+r+5, ly=y+3.5;
+    for(let i=0;i<placed.length;i++){
+      const q=placed[i];
+      if(Math.abs(q.x-lx)<36 && Math.abs(q.y-ly)<12.5) ly=q.y+13;
+    }
+    placed.push({x:lx,y:ly});
+    c.fillStyle= good?'#e8b339' : (col==='#5d6880'?'#8b96ad':'#b3bccf');
+    c.font=(good?'600 ':'')+'10px -apple-system,sans-serif';
+    c.textAlign='left'; c.fillText(sc.ab,lx,ly);
+  });
+}
+
+function renderSecTable(){
+  const tb=document.getElementById('tb-sec');
+  if(!tb||!SECTORS) return;
+  tb.innerHTML='';
+  SECTORS.forEach(sc=>{
+    const good=sc.r3>10&&sc.d3>-15, bad=sc.r3<0;
+    const q=(sc.r3!=null&&sc.d3)?(sc.r3/Math.abs(sc.d3)).toFixed(1):'—';
+    const cell=v=>{
+      if(v==null) return '<td style="color:var(--dim2)">—</td>';
+      const cls=v>0?'pos':(v<0?'neg':'');
+      return `<td class="${cls}">${v>0?'+':''}${v.toFixed(1)}%</td>`;
+    };
+    const tr=document.createElement('tr');
+    if(good) tr.className='best'; else if(bad) tr.className='bad';
+    tr.innerHTML=`<td>${sc.n}${good?'<span class="tagq g">最优</span>':(bad?'<span class="tagq b">回避</span>':'')}</td>`+
+      `<td class="neg">${sc.dd.toFixed(0)}%</td>${cell(sc.r1)}${cell(sc.r3)}${cell(sc.d3)}`+
+      `<td>${q}</td>${cell(sc.r5)}<td style="color:var(--dim2)">${sc.c3||0}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ---- 绑定 ----
+document.querySelectorAll('#seg-y button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#seg-y button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); state.y=+b.dataset.y; render();
+});
+document.querySelectorAll('#seg-m button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#seg-m button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); state.mode=b.dataset.m; render();
+});
+document.querySelectorAll('#seg-s button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#seg-s button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); state.scope=b.dataset.s; render();
+});
+document.getElementById('amt').oninput=e=>{state.amt=+e.target.value||1000;render();};
+document.getElementById('w').oninput=e=>{
+  state.w=+e.target.value;
+  document.getElementById('wv').textContent=state.w+'%';
+  render();
+};
+window.addEventListener('resize',()=>{drawEvo();drawSec();});
+render(); drawEvo(); drawSec(); renderSecTable();
+</script>
+</body>
+</html>
